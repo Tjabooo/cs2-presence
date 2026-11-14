@@ -50,14 +50,16 @@ fn check_process(proc: &Path, uid: u32) -> Option<i64> {
 }
 
 /// The config CS2 reads at launch to post its game state to us.
+/// Buffer and throttle are short so match events carry their real time (within ~0.1 s).
 pub fn cfg_text(port: u16) -> String {
+    let buffer = crate::events::BUFFER_MS as f64 / 1000.0;
     format!(
         r#""cs2-presence"
 {{
     "uri"       "http://127.0.0.1:{port}/"
     "timeout"   "5.0"
-    "buffer"    "0.5"
-    "throttle"  "1.0"
+    "buffer"    "{buffer}"
+    "throttle"  "{buffer}"
     "heartbeat" "10.0"
     "auth"
     {{

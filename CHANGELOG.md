@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.0 (2026-11-14)
+
+- Match events: kills (headshots, 2K to ACE), deaths, round starts and ends and the bomb, each with
+  its wall-clock time in milliseconds, appended to `$XDG_STATE_HOME/cs2-presence/events.jsonl` so
+  clip recorders can mark them on their clips (`CS2_PRESENCE_EVENTS` moves or disables it).
+- The game now posts changes within 0.1 s instead of 0.5–1 s, so event times are accurate to about
+  0.1 s. Restart CS2 once after updating so it reads the new config.
+
 ## v0.2.0 (2026-11-10)
 
 - Rewritten in Rust: one ~600 KB binary instead of a Python script, same card, same config and

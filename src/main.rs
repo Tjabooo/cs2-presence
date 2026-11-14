@@ -8,6 +8,7 @@
 
 mod activity;
 mod discord;
+mod events;
 mod game;
 mod gsi;
 
@@ -41,7 +42,9 @@ fn main() {
             _ => println!(
                 "cs2-presence {}: native Linux CS2 as Discord Rich Presence.\n\
                  Run it without arguments (normally as the cs2-presence systemd user service).\n\
-                 CS2_PRESENCE_PORT sets the Game State Integration port (default {DEFAULT_PORT}).",
+                 CS2_PRESENCE_PORT sets the Game State Integration port (default {DEFAULT_PORT}).\n\
+                 Match events (kills, deaths, rounds, the bomb) are logged as JSON lines to\n\
+                 $XDG_STATE_HOME/cs2-presence/events.jsonl; CS2_PRESENCE_EVENTS=FILE moves it, =off stops it.",
                 env!("CARGO_PKG_VERSION")
             ),
         }
@@ -65,6 +68,10 @@ fn main() {
 
     game::install_cfg(port);
     let state = gsi::Shared::default();
+    if let Some(path) = events::log_path() {
+        println!("Logging match events to {}", path.display());
+        state.lock().unwrap_or_else(|e| e.into_inner()).log = Some(events::Log::open(path));
+    }
     gsi::start(port, state.clone());
     run(port, &state, &stop);
 }
@@ -124,7 +131,11 @@ fn run(port: u16, state: &gsi::Shared, stop: &AtomicBool) {
                     last_error = None;
                 }
             } else if rpc.is_some() || sent.is_some() {
-                state.lock().unwrap_or_else(|e| e.into_inner()).data = None;
+                {
+                    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+                    state.data = None;
+                    state.detector.reset();
+                }
                 tracker.reset();
                 if let (Some(rpc), Some(sent)) = (rpc.as_mut(), sent.as_ref()) {
                     rpc.set_activity(sent.pid, None)?;

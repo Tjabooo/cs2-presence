@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 
 use crate::TOKEN;
+use crate::events::{self, Detector, Log};
 
 const MAX_BODY: usize = 1024 * 1024;
 
@@ -17,6 +18,9 @@ const MAX_BODY: usize = 1024 * 1024;
 pub struct State {
     pub data: Option<Value>,
     pub at: Option<Instant>,
+    /// Kills, deaths, rounds and the bomb, worked out from consecutive posts.
+    pub detector: Detector,
+    pub log: Option<Log>,
 }
 
 pub type Shared = Arc<Mutex<State>>;
@@ -71,6 +75,11 @@ fn handle(stream: TcpStream, state: &Shared) -> std::io::Result<()> {
                 let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
                 if state.data.is_none() {
                     println!("Receiving game state from CS2");
+                }
+                let ms = events::unix_ms() - events::BUFFER_MS;
+                let found = state.detector.feed(&data, ms);
+                if let Some(log) = &state.log {
+                    log.write(&found);
                 }
                 state.data = Some(data);
                 state.at = Some(Instant::now());
