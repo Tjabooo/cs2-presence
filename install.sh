@@ -6,7 +6,7 @@ if ! command -v cargo >/dev/null 2>&1; then
     echo "cs2-presence needs Rust to build: install it from your package manager or https://rustup.rs" >&2
     exit 1
 fi
-cargo build --release --locked
+nice -n 19 cargo build --release --locked   # niced: often rebuilt while a game is running
 install -Dm755 target/release/cs2-presence "$HOME/.local/bin/cs2-presence"
 install -Dm644 cs2-presence.service "$HOME/.config/systemd/user/cs2-presence.service"
 systemctl --user daemon-reload
